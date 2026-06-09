@@ -14,6 +14,8 @@ import os
 import re
 from pathlib import Path
 
+from .research_corpus import normalize_paper_metadata
+
 PROJECT_DIR = Path(__file__).parent.parent
 STANDARDIZED_DIR = PROJECT_DIR / "data" / "standardized"
 INDEX_DIR = PROJECT_DIR / "data" / "index"
@@ -30,6 +32,13 @@ SOURCE_LABELS = {
     "nghi-dinh-116-2021-cai-nghien": "Nghị định 116/2021/NĐ-CP",
     "nghi-dinh-57-2022": "Nghị định 57/2022/NĐ-CP",
     "nghi-dinh-90-2024": "Nghị định 90/2024/NĐ-CP",
+}
+
+RESEARCH_METADATA_PATTERNS = {
+    "authors": re.compile(r"^\*\*Authors:\*\*\s*(.+)$", re.MULTILINE),
+    "doi": re.compile(r"^\*\*DOI:\*\*\s*(.+)$", re.MULTILINE),
+    "arxiv_id": re.compile(r"^\*\*arXiv ID:\*\*\s*(.+)$", re.MULTILINE),
+    "citation_label": re.compile(r"^\*\*Citation label:\*\*\s*(.+)$", re.MULTILINE),
 }
 
 
@@ -58,6 +67,10 @@ def tokenize(text: str) -> list[str]:
 
 
 def source_label(md_file: Path, content: str) -> str:
+    if "research" in md_file.parts:
+        metadata = normalize_paper_metadata(md_file, content)
+        return metadata.source_label
+
     stem = re.sub(r"-part-\d+$", "", md_file.stem)
     if stem in SOURCE_LABELS:
         return SOURCE_LABELS[stem]
@@ -67,6 +80,34 @@ def source_label(md_file: Path, content: str) -> str:
         return heading.group(1).strip()
 
     return stem.replace("-", " ").title()
+
+
+def _document_type(md_file: Path) -> str:
+    parts = set(md_file.parts)
+    if "research" in parts:
+        return "research"
+    if "legal" in parts:
+        return "legal"
+    if "news" in parts:
+        return "news"
+    return md_file.parent.name
+
+
+def _research_metadata(md_file: Path, content: str) -> dict:
+    paper = normalize_paper_metadata(md_file, content)
+    extracted = {
+        key: match.group(1).strip()
+        for key, pattern in RESEARCH_METADATA_PATTERNS.items()
+        if (match := pattern.search(content))
+    }
+    return {
+        "title": paper.title,
+        "authors": extracted.get("authors", paper.authors),
+        "year": paper.year,
+        "doi": extracted.get("doi", paper.doi),
+        "arxiv_id": extracted.get("arxiv_id", paper.arxiv_id),
+        "source_label": extracted.get("citation_label", paper.source_label),
+    }
 
 
 def read_markdown_documents() -> list[dict]:
@@ -79,18 +120,21 @@ def read_markdown_documents() -> list[dict]:
         if not content:
             continue
         rel_path = md_file.relative_to(PROJECT_DIR).as_posix()
-        doc_type = "legal" if "legal" in md_file.parts else "news"
+        doc_type = _document_type(md_file)
         year_match = YEAR_RE.search(md_file.name) or YEAR_RE.search(content[:1000])
+        metadata = {
+            "source": md_file.name,
+            "source_label": source_label(md_file, content),
+            "path": rel_path,
+            "type": doc_type,
+            "year": year_match.group(1) if year_match else "",
+        }
+        if doc_type == "research":
+            metadata.update(_research_metadata(md_file, content))
         documents.append(
             {
                 "content": content,
-                "metadata": {
-                    "source": md_file.name,
-                    "source_label": source_label(md_file, content),
-                    "path": rel_path,
-                    "type": doc_type,
-                    "year": year_match.group(1) if year_match else "",
-                },
+                "metadata": metadata,
             }
         )
     return documents

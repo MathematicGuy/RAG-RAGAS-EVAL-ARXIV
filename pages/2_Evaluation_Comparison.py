@@ -22,7 +22,7 @@ from src.benchmark_latency import (  # noqa: E402
 from src.mistral_ocr import DEFAULT_PILOT_FILES, inspect_markdown_quality, run_pilot  # noqa: E402
 
 st.set_page_config(page_title="RAG Pipeline Comparison", layout="wide")
-st.title("Pipeline Evaluation and Comparison")
+st.title("Scientific Paper Pipeline Evaluation and Comparison")
 
 tab_latency, tab_ocr, tab_config = st.tabs(["Latency", "OCR preprocessing", "Config notes"])
 
@@ -70,10 +70,7 @@ with tab_latency:
 with tab_ocr:
     st.subheader("PDF ingestion and OCR pilot")
     st.caption("Mistral OCR output is saved separately and does not overwrite baseline Markdown.")
-    baseline_md_files = [
-        PROJECT_DIR / "data" / "standardized" / "legal" / "luat-phong-chong-ma-tuy-2021.md",
-        PROJECT_DIR / "data" / "standardized" / "legal" / "nghi-dinh-105-2021.md",
-    ]
+    baseline_md_files = sorted((PROJECT_DIR / "data" / "standardized" / "research").glob("*.md"))
     st.markdown("**Baseline Markdown quality diagnostics**")
     st.dataframe([inspect_markdown_quality(path) for path in baseline_md_files if path.exists()], use_container_width=True)
 
@@ -96,6 +93,6 @@ with tab_config:
         - Baseline keeps the current local JSON index and hybrid retrieval.
         - PageIndex is intentionally excluded from default benchmarks and evaluations.
         - Jina reranker is optional and only used when `JINA_API_KEY` is configured.
-        - Mistral OCR is treated as a candidate preprocessing path until metrics justify replacing baseline extraction.
+        - Mistral OCR is treated as a candidate paper preprocessing path until metrics justify replacing baseline extraction.
         """
     )

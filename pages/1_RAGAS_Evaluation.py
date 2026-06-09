@@ -24,16 +24,16 @@ from group_project.evaluation.golden_dataset_tools import (  # noqa: E402
 )
 
 st.set_page_config(page_title="RAGAS Evaluation", layout="wide")
-st.title("RAGAS Evaluation")
+st.title("Scientific Paper RAGAS Evaluation")
 
 dataset = load_golden_dataset()
 eval_tab, generator_tab = st.tabs(["RAGAS evaluation", "Generate golden Q&A"])
 
 with generator_tab:
-    st.subheader("Generate thêm Golden Q&A pairs")
+    st.subheader("Generate thêm scientific Golden Q&A pairs")
     st.caption("Candidate pairs sẽ được chấm metric trước. Bạn chọn checkbox cho những pair muốn thêm vào `golden_dataset.json`.")
     pair_count = st.number_input("Số Golden Q&A pair cần tạo", min_value=1, max_value=20, value=3, step=1)
-    topic_hint = st.text_input("Gợi ý chủ đề tùy chọn", placeholder="Ví dụ: cai nghiện bắt buộc, Điều 249, danh mục tiền chất...")
+    topic_hint = st.text_input("Gợi ý chủ đề tùy chọn", placeholder="Ví dụ: method, dataset, experiment, limitation, DOI...")
     use_ragas_for_generation = st.toggle("Dùng RAGAS để chấm chất lượng nếu khả dụng", value=True, key="gen_use_ragas")
 
     if st.button("Generate và chấm chất lượng", type="primary"):
@@ -102,7 +102,7 @@ with eval_tab:
         with st.status("Đang chạy evaluation...", expanded=True) as status:
             st.write("Chuẩn bị golden dataset")
             selected_dataset = dataset[:limit]
-            st.write("Chạy baseline và optimized config")
+            st.write("Chạy paper RAG baseline và optimized config")
             results = compare_configs(golden_dataset=selected_dataset, use_ragas=use_ragas)
             export_results(results)
             status.update(label="Evaluation hoàn tất", state="complete")
@@ -166,7 +166,7 @@ with eval_tab:
                 "answer_relevance: câu trả lời có khớp câu hỏi/ground truth không.\n"
                 "context_precision: contexts lấy ra có nhiều đoạn thật sự hữu ích không.\n"
                 "context_recall: retriever có lấy đủ evidence cần thiết không.\n"
-                "average: trung bình các metric chính; score thấp là ứng viên cần xem lại query, chunking, OCR, reranker hoặc dữ liệu nguồn."
+                "average: trung bình các metric chính; score thấp là ứng viên cần xem lại query, paper chunking, PDF extraction, reranker hoặc dữ liệu nguồn."
             ),
             height=150,
         )

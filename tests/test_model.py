@@ -1,7 +1,7 @@
 """Optional external-provider smoke tests.
 
-These tests never contain hardcoded credentials. They skip unless the matching
-environment variable is configured in the local `.env` or shell.
+These tests never contain hardcoded credentials. They are opt-in because the
+default suite must stay offline and deterministic.
 """
 
 from __future__ import annotations
@@ -16,32 +16,17 @@ import json
 load_dotenv()
 
 
+def _require_external_smoke(provider_name: str):
+    if os.getenv("RUN_EXTERNAL_PROVIDER_SMOKE") != "1":
+        pytest.skip(f"Set RUN_EXTERNAL_PROVIDER_SMOKE=1 to run {provider_name} live smoke test.")
+
+
+@pytest.mark.external
 def test_jina_reranker_api_smoke():
+    _require_external_smoke("Jina")
     api_key = os.getenv("JINA_API_KEY")
     if not api_key:
         pytest.skip("JINA_API_KEY is not configured")
-
-    # response = requests.post(
-    #     "https://api.jina.ai/v1/rerank",
-    #     headers={
-    #         "Content-Type": "application/json",
-    #         "Authorization": f"Bearer {api_key}",
-    #     },
-    #     json={
-    #         "model": os.getenv("JINA_RERANKER_MODEL", "jinaai/jina-reranker-v2-base-multilingual"),
-    #         "query": "hình phạt tàng trữ ma túy",
-    #         "top_n": 1,
-    #         "documents": [
-    #             "Điều luật về tội tàng trữ trái phép chất ma túy.",
-    #             "Một bài viết không liên quan đến pháp luật ma túy.",
-    #         ],
-    #         "return_documents": False,
-    #     },
-    #     timeout=30,
-    # )
-    # response.raise_for_status()
-    # payload = response.json()
-    # assert "results" in payload
 
     url = "https://api.jina.ai/v1/rerank"
     headers = {
@@ -50,25 +35,24 @@ def test_jina_reranker_api_smoke():
     }
     data = {
         "model": "jina-reranker-v3",
-        "query": "hình phạt tàng trữ ma túy",
+        "query": "ReAct reasoning actions",
         "top_n": 3,
         "documents": [
-            "Điều luật về tội tàng trữ trái phép chất ma túy.",
-            "Một bài viết không liên quan đến pháp luật ma túy.",
+            "ReAct combines reasoning traces with task-specific actions.",
+            "A document unrelated to scientific paper retrieval.",
         ],
         "return_documents": False
     }
 
-    response = requests.post(url, headers=headers, data=json.dumps(data))
-    print(response.json())
+    response = requests.post(url, headers=headers, data=json.dumps(data), timeout=30)
     response.raise_for_status()
     payload = response.json()
     assert "results" in payload
 
 
-
-
+@pytest.mark.external
 def test_openai_compatible_model_smoke():
+    _require_external_smoke("OpenAI-compatible")
     api_key = os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY")
     if not api_key:
         pytest.skip("OPENROUTER_API_KEY or OPENAI_API_KEY is not configured")
@@ -87,7 +71,9 @@ def test_openai_compatible_model_smoke():
     assert response.choices[0].message.content
 
 
+@pytest.mark.external
 def test_mistral_ocr_client_available():
+    _require_external_smoke("Mistral")
     api_key = os.getenv("MISTRAL_API_KEY")
     if not api_key:
         pytest.skip("MISTRAL_API_KEY is not configured")
@@ -99,6 +85,3 @@ def test_mistral_ocr_client_available():
 
     client = Mistral(api_key=api_key)
     assert client is not None
-
-
-test_jina_reranker_api_smoke()

@@ -16,33 +16,8 @@ DATA_DIR = Path(__file__).parent.parent / "data" / "landing" / "legal"
 
 LEGAL_DOCS = [
     {
-        "page_url": "https://congbao.chinhphu.vn/van-ban/nghi-quyet-so-73-2021-qh14-33659.htm",
-        "filename": "luat-phong-chong-ma-tuy-2021.pdf",
-    },
-    {
-        "page_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-105-2021-nd-cp-34944/37821.htm",
-        "filename": "nghi-dinh-105-2021.pdf",
-    },
-    {
-        "page_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-57-2022-nd-cp-37734.htm",
-        "filename": "nghi-dinh-57-2022.pdf",
-    },
-    {
-        "page_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-90-2024-nd-cp-42369/51055.htm",
-        "filename": "nghi-dinh-90-2024.pdf",
-    },
-    {
-        "page_url": "https://congbao.chinhphu.vn/tai-ve-van-ban-so-116-2021-nd-cp-36404-39135?format=pdf",
-        "filename": "nghi-dinh-116-2021-cai-nghien.pdf",
-    },
-    {
-        "page_url": "https://congbao.chinhphu.vn/so-do-van-ban-so-12-2017-qh14-24289",
-        "filename": "luat-sua-doi-bo-luat-hinh-su-2017.pdf",
-    },
-    {
-        "page_url": "https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-01-vbhn-vpqh-24866.htm",
-        "filename": "bo-luat-hinh-su-hop-nhat-2017.pdf",
-        "download_all": True,
+        "page_url": "https://arxiv.org/html/2505.06633v1",
+        "filename": "Attention Is Not All You Need: The Importance of Feedforward Networks in Transformer Models.pdf",
     },
 ]
 

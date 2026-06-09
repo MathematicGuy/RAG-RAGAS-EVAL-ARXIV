@@ -1,4 +1,4 @@
-"""RAGAS-first RAG evaluation with local fallback metrics and A/B comparison."""
+"""RAGAS-first scientific-paper RAG evaluation with local fallback metrics."""
 
 from __future__ import annotations
 
@@ -260,6 +260,7 @@ def export_results(results: dict, comparison: dict | None = None):
             f"{row.get('context_precision', 0.0):.3f} | {row.get('latency_ms', 0.0):.1f} |"
         )
     lines.extend(["", "## Notes", ""])
+    lines.append("- Default cases target scientific-paper answers grounded in local research PDFs.")
     lines.append("- PageIndex is not part of the default evaluation configs; keep it as a later last-option fallback only.")
     lines.append("- `jina_late_chunking` needs `JINA_API_KEY`; otherwise it falls back to local embeddings and the comparison is not a true late-chunking run.")
     lines.append("- If RAGAS is unavailable or judge credentials are missing, the script reports local overlap fallback metrics.")

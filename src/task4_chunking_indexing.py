@@ -6,10 +6,11 @@ from pathlib import Path
 import requests
 
 from .local_index import hash_embedding, read_markdown_documents, save_chunks
+from .research_corpus import section_blocks
 
 STANDARDIZED_DIR = Path(__file__).parent.parent / "data" / "standardized"
 
-# Recursive chunking is robust for mixed legal markdown and news articles.
+# Recursive chunking is robust for scientific papers and compatibility corpora.
 # 500 chars keeps chunks focused; 50 chars overlap preserves citation context.
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 50
@@ -52,19 +53,34 @@ def chunk_documents(documents: list[dict]) -> list[dict]:
             return [text[i:i + CHUNK_SIZE] for i in range(0, len(text), step)]
 
     for doc in documents:
-        for i, chunk_text in enumerate(split_text(doc["content"])):
-            chunk_text = chunk_text.strip()
-            if chunk_text:
+        metadata = doc.get("metadata", {})
+        if metadata.get("type") == "research":
+            blocks = section_blocks(doc["content"])
+        else:
+            blocks = [type("_Block", (), {"title": "", "content": doc["content"]})()]
+
+        chunk_index = 0
+        for block in blocks:
+            block_metadata = metadata
+            if metadata.get("type") == "research" and block.title:
+                block_metadata = {**metadata, "section": block.title}
+
+            for chunk_text in split_text(block.content):
+                chunk_text = chunk_text.strip()
+                if not chunk_text:
+                    continue
+                chunk_text = chunk_text.strip()
                 chunks.append(
                     {
                         "content": chunk_text,
                         "metadata": {
-                            **doc["metadata"],
-                            "chunk_index": i,
+                            **block_metadata,
+                            "chunk_index": chunk_index,
                             "chunking_method": active_chunking_method(),
                         },
                     }
                 )
+                chunk_index += 1
     return chunks
 
 

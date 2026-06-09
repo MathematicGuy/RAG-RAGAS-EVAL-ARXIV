@@ -86,7 +86,7 @@ def _fallback_generate_pairs(n: int) -> list[dict]:
             continue
         pairs.append(
             {
-                "question": f"Nguồn {label} quy định hoặc nêu thông tin gì liên quan đến ma túy?",
+                "question": f"Paper {label} nêu evidence khoa học chính nào?",
                 "expected_answer": snippet,
                 "expected_context": label,
             }
@@ -110,11 +110,11 @@ def generate_candidate_pairs(n: int, topic_hint: str = "") -> list[dict]:
         return _fallback_generate_pairs(n)
 
     prompt = (
-        "Tạo bộ golden Q&A tiếng Việt cho đánh giá RAG pháp luật ma túy. "
-        "Chỉ dựa trên ngữ cảnh được cung cấp. Không bịa điều luật hoặc nguồn. "
+        "Tạo bộ golden Q&A tiếng Việt cho đánh giá RAG bài báo khoa học. "
+        "Chỉ dựa trên ngữ cảnh được cung cấp. Không bịa tác giả, DOI, arXiv ID, kết quả hoặc nguồn. "
         "Mỗi item phải có đúng 3 field: question, expected_answer, expected_context. "
         f"Tạo đúng {n} item. Trả về JSON array hợp lệ, không thêm giải thích.\n\n"
-        f"Gợi ý chủ đề: {topic_hint or 'pháp luật ma túy, cai nghiện, danh mục chất ma túy, tin tức liên quan'}\n\n"
+        f"Gợi ý chủ đề: {topic_hint or 'abstract, method, dataset, experiment, result, limitation, citation'}\n\n"
         f"Ngữ cảnh:\n{context_text}"
     )
     try:

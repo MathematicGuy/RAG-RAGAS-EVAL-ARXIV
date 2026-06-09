@@ -1,4 +1,4 @@
-"""Giao diện Streamlit cho RAG chatbot."""
+"""Giao diện Streamlit cho scientific-paper RAG assistant."""
 
 import html
 import re
@@ -62,7 +62,7 @@ def _render_answer(answer: str) -> None:
     )
 
 
-st.set_page_config(page_title="RAG Pháp luật ma túy", layout="wide")
+st.set_page_config(page_title="Scientific Paper RAG", layout="wide")
 st.markdown(
     """
     <style>
@@ -90,10 +90,10 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-st.title("RAG Chatbot về pháp luật ma túy")
+st.title("Scientific Paper RAG Assistant")
 
 with st.sidebar.expander("Generate Golden Q&A", expanded=False):
-    st.caption("Tạo candidate Q&A, xem metric chất lượng, chọn checkbox rồi submit vào golden dataset.")
+    st.caption("Tạo candidate Q&A từ research chunks, xem metric chất lượng, chọn checkbox rồi submit vào golden dataset.")
     app_pair_count = st.number_input("Số pair", min_value=1, max_value=20, value=3, step=1, key="app-golden-count")
     app_topic_hint = st.text_input("Gợi ý chủ đề", key="app-golden-topic")
     app_use_ragas = st.toggle("Dùng RAGAS nếu khả dụng", value=True, key="app-golden-ragas")
@@ -147,7 +147,7 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
-query = st.chat_input("Nhập câu hỏi về pháp luật ma túy hoặc tin tức liên quan...")
+query = st.chat_input("Hỏi về abstract, method, dataset, experiment, result, limitation, citation...")
 if query:
     st.session_state.messages.append({"role": "user", "content": query})
     with st.chat_message("user"):
@@ -208,6 +208,11 @@ if query:
                     {
                         "loại": meta.get("type"),
                         "năm": meta.get("year"),
+                        "title": meta.get("title"),
+                        "authors": meta.get("authors"),
+                        "doi": meta.get("doi"),
+                        "arxiv_id": meta.get("arxiv_id"),
+                        "section": meta.get("section"),
                         "metadata_filter": meta.get("metadata_filter"),
                         "degradation": meta.get("degradation"),
                     },

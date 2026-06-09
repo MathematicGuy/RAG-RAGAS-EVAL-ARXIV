@@ -8,22 +8,7 @@ Finish the individual RAG pipeline, group chatbot/evaluation deliverables, and b
 
 ### Legal documents
 
-- Luat Phong, chong ma tuy 2021 - Luat so 73/2021/QH14  
-  Source: https://congbao.chinhphu.vn/van-ban/nghi-quyet-so-73-2021-qh14-33659.htm
-- Nghi dinh 105/2021/ND-CP huong dan Luat Phong, chong ma tuy  
-  Source: https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-105-2021-nd-cp-34944/37821.htm
-- Nghi dinh 57/2022/ND-CP ve danh muc chat ma tuy va tien chat  
-  Source: https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-57-2022-nd-cp-37734.htm
-- Nghi dinh 90/2024/ND-CP sua doi danh muc chat ma tuy va tien chat  
-  Source: https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-90-2024-nd-cp-42369/51055.htm
-
 ### News articles
-
-- Chi Dan and An Tay case, VietnamNet: https://vietnamnet.vn/cong-an-tphcm-thong-tin-vu-2-khoi-to-bat-giu-ca-si-chi-dan-va-nguoi-mau-an-tay-2341921.html
-- Son Ngoc Minh case, Thanh Nien: https://thanhnien.vn/ca-si-son-ngoc-minh-vua-bi-bat-vi-lien-quan-den-ma-tuy-la-ai-18526052012481811.htm
-- Huu Tin detained, Ngoi Sao/VnExpress: https://ngoisao.vnexpress.net/dien-vien-huu-tin-bi-tam-giu-vi-lien-quan-ma-tuy-4475248.html
-- Huu Tin proposed prosecution, VnExpress: https://vnexpress.net/dien-vien-hai-huu-tin-bi-de-nghi-truy-to-7-15-nam-tu-4530802.html
-- Chau Viet Cuong case, PLO: https://plo.vn/bat-khan-cap-ca-si-chau-viet-cuong-post473865.html
 
 ## Implementation Choices
 

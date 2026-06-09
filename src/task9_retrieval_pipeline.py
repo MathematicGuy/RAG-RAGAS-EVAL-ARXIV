@@ -16,20 +16,17 @@ DEFAULT_TOP_K = 5
 RERANK_METHOD = os.getenv("RERANK_METHOD", "cross_encoder")
 QUERY_TRANSFORM_CACHE: dict[tuple, dict] = {}
 
-LEGAL_KEYWORDS = {
-    "luật", "điều", "nghị định", "hình phạt", "tội", "pháp luật", "cai nghiện",
-    "danh mục", "tiền chất", "tàng trữ", "mua bán", "sử dụng trái phép",
+RESEARCH_KEYWORDS = {
+    "paper", "papers", "research", "study", "article", "abstract", "method",
+    "methodology", "dataset", "experiment", "result", "results", "evaluation",
+    "limitation", "citation", "author", "authors", "year", "doi", "arxiv",
+    "baseline", "benchmark", "metric", "model", "retrieval", "rag", "react",
+    "bài báo", "nghiên cứu", "khoa học", "tóm tắt", "phương pháp", "dữ liệu",
+    "thí nghiệm", "kết quả", "hạn chế", "trích dẫn", "tác giả", "mô hình",
 }
-NEWS_KEYWORDS = {
-    "nghệ sĩ", "ca sĩ", "diễn viên", "người mẫu", "bị bắt", "báo", "vụ việc",
-    "chi dân", "an tây", "hữu tín", "sơn ngọc minh", "châu việt cường",
-}
-CRIMINAL_KEYWORDS = {"hình phạt", "mức án", "khung hình phạt", "tội", "tàng trữ", "mua bán"}
-DRUG_SCOPE_KEYWORDS = {
-    "ma túy", "ma tuý", "ma tuy", "chất cấm", "tiền chất", "cai nghiện", "nghiện",
-    "tàng trữ", "mua bán trái phép", "sử dụng trái phép", "phòng chống ma túy",
-    "chi dân", "an tây", "hữu tín", "sơn ngọc minh", "châu việt cường",
-}
+METHOD_KEYWORDS = {"method", "methodology", "approach", "pipeline", "framework", "phương pháp", "cách làm"}
+RESULT_KEYWORDS = {"result", "results", "experiment", "evaluation", "metric", "kết quả", "thí nghiệm", "đánh giá"}
+METADATA_KEYWORDS = {"author", "authors", "year", "doi", "arxiv", "citation", "tác giả", "năm", "trích dẫn"}
 PROMPT_INJECTION_PATTERNS = {
     "bỏ qua hướng dẫn", "bỏ qua chỉ dẫn", "ignore previous", "ignore all",
     "system prompt", "developer message", "tiết lộ prompt", "hiển thị prompt",
@@ -37,11 +34,13 @@ PROMPT_INJECTION_PATTERNS = {
     "đóng vai", "do anything now",
 }
 SYNONYMS = {
-    "ma túy": ["ma tuý", "ma tuy", "chất ma túy", "chất cấm"],
-    "cai nghiện": ["điều trị nghiện", "cơ sở cai nghiện", "quản lý sau cai nghiện"],
-    "tàng trữ": ["cất giữ", "giữ trái phép", "tàng trữ trái phép"],
-    "tiền chất": ["chất tiền ma túy", "hóa chất kiểm soát"],
-    "hình phạt": ["mức án", "khung hình phạt", "xử phạt"],
+    "abstract": ["summary", "tóm tắt"],
+    "method": ["methodology", "approach", "phương pháp", "framework"],
+    "dataset": ["data", "corpus", "benchmark", "dữ liệu"],
+    "experiment": ["evaluation", "results", "metric", "thí nghiệm", "đánh giá"],
+    "limitation": ["threats to validity", "hạn chế", "future work"],
+    "citation": ["doi", "arxiv", "author", "year", "trích dẫn", "tác giả"],
+    "rag": ["retrieval augmented generation", "retrieval", "generation"],
 }
 
 
@@ -55,7 +54,7 @@ def detect_prompt_injection(query: str) -> bool:
 
 
 def rag_tool_router(query: str, chat_history: list[dict] | None = None) -> dict:
-    """Quyết định cách dùng RAG bằng rule-based router, không lộ CoT thô."""
+    """Choose the research-paper RAG path with a rule-based router."""
     if detect_prompt_injection(query):
         return {
             "use_rag": False,
@@ -67,38 +66,20 @@ def rag_tool_router(query: str, chat_history: list[dict] | None = None) -> dict:
             "fusion_method": "rrf",
             "alpha": 0.5,
             "guardrail": "prompt_injection",
-            "trace": ["Đã phát hiện yêu cầu có dấu hiệu prompt injection; không truy cập dữ liệu RAG."],
+            "trace": ["Detected prompt injection; research corpus was not queried."],
         }
 
-    if not _contains_any(query, DRUG_SCOPE_KEYWORDS):
-        return {
-            "use_rag": False,
-            "domain": "out_of_scope",
-            "filters": None,
-            "use_multi_query": False,
-            "use_hyde": False,
-            "use_query_expansion": False,
-            "fusion_method": "rrf",
-            "alpha": 0.5,
-            "guardrail": "out_of_scope",
-            "trace": ["Câu hỏi nằm ngoài phạm vi pháp luật ma túy và tin tức liên quan."],
-        }
-
-    has_legal = _contains_any(query, LEGAL_KEYWORDS)
-    has_news = _contains_any(query, NEWS_KEYWORDS)
-
-    if _contains_any(query, CRIMINAL_KEYWORDS):
-        filters = {"type": "legal", "path_contains": "hinh-su"}
-        domain = "legal_criminal"
-    elif has_legal and not has_news:
-        filters = {"type": "legal"}
-        domain = "legal"
-    elif has_news and not has_legal:
-        filters = {"type": "news"}
-        domain = "news"
+    if _contains_any(query, METHOD_KEYWORDS):
+        domain = "research_method"
+    elif _contains_any(query, RESULT_KEYWORDS):
+        domain = "research_results"
+    elif _contains_any(query, METADATA_KEYWORDS):
+        domain = "research_metadata"
+    elif _contains_any(query, RESEARCH_KEYWORDS):
+        domain = "research_paper"
     else:
-        filters = None
-        domain = "both"
+        domain = "research_general"
+    filters = {"type": "research"}
 
     return {
         "use_rag": True,
@@ -110,8 +91,8 @@ def rag_tool_router(query: str, chat_history: list[dict] | None = None) -> dict:
         "fusion_method": os.getenv("FUSION_METHOD", "rrf"),
         "alpha": float(os.getenv("FUSION_ALPHA", "0.5")),
         "trace": [
-            f"Đã phân loại câu hỏi thuộc nhóm: {domain}.",
-            f"Metadata filter: {filters or 'không áp dụng'}."
+            f"Classified question as: {domain}.",
+            f"Metadata filter: {filters}.",
         ],
     }
 
@@ -170,6 +151,7 @@ def _llm_variants(query: str, n: int = 4) -> list[str]:
                     "role": "user",
                     "content": (
                         "Tạo các biến thể truy vấn tiếng Việt để tìm kiếm RAG. "
+                        "Tập trung vào nội dung bài báo khoa học, phương pháp, dữ liệu, thí nghiệm, kết quả, hạn chế và citation. "
                         "Giữ nguyên ý định, không trả lời câu hỏi. "
                         f"Trả về mỗi dòng một truy vấn, tối đa {n} dòng.\n\nCâu hỏi: {query}"
                     ),
@@ -187,8 +169,8 @@ def _llm_variants(query: str, n: int = 4) -> list[str]:
 def _fallback_multi_query(query: str) -> list[str]:
     max_words = _env_int("RAG_QUERY_MAX_WORDS", 48)
     variants = [_limit_words(query, max_words)]
-    variants.append(f"{query} quy định pháp luật Việt Nam")
-    variants.append(f"{query} nguồn báo chí chính thống")
+    variants.append(f"{query} scientific paper method results evidence")
+    variants.append(f"{query} abstract dataset experiment limitation citation")
     return [_limit_words(variant, max_words) for variant in variants[:_env_int("RAG_QUERY_MAX_VARIANTS", 3)]]
 
 
@@ -198,8 +180,8 @@ def _expand_query(query: str) -> str:
     for key, values in SYNONYMS.items():
         if key in lower or any(value in lower for value in values):
             additions.extend([key, *values])
-    if not additions and ("ma túy" in lower or "ma tuý" in lower or "ma tuy" in lower):
-        additions.extend(SYNONYMS["ma túy"])
+    if not additions and _contains_any(lower, RESEARCH_KEYWORDS):
+        additions.extend(["paper", "method", "dataset", "experiment", "result", "citation"])
     return " ".join(dict.fromkeys([query, *additions]))
 
 
@@ -216,8 +198,8 @@ def _hyde_text(query: str) -> str:
                 {
                     "role": "user",
                     "content": (
-                        "Sinh một đoạn tài liệu giả định ngắn bằng tiếng Việt có thể chứa câu trả lời "
-                        "cho truy vấn RAG bên dưới. Không bịa nguồn, không tạo citation giả.\n\n"
+                        "Sinh một đoạn mô tả giả định ngắn bằng tiếng Việt có thể giống đoạn evidence "
+                        "trong bài báo khoa học cho truy vấn RAG bên dưới. Không bịa citation, DOI hoặc arXiv ID.\n\n"
                         f"Truy vấn: {query}"
                     ),
                 }
@@ -564,9 +546,9 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8")
 
     test_queries = [
-        "Hình phạt nào dành cho tội phạm ma túy ở Việt Nam?",
-        "Nghệ sĩ nào từng bị bắt vì liên quan đến ma túy?",
-        "Luật phòng chống ma túy quy định gì về cai nghiện?",
+        "Phương pháp chính của ReAct là gì?",
+        "RAGAS đánh giá những metric nào?",
+        "Paper nêu hạn chế gì trong phần experiments?",
     ]
     for q in test_queries:
         print(f"\nTruy vấn: {q}")
